@@ -27,6 +27,7 @@ export function gradeResolution(
   def: CaseDefinition,
   answers: Record<string, PlayerAnswer>,
   established: ReadonlySet<string>,
+  hintsUsed = 0,
 ): ResolutionReport {
   const perQuestion: Record<string, QuestionGrade> = {};
   let earned = 0;
@@ -53,7 +54,8 @@ export function gradeResolution(
 
   const allIds = def.truth.deductions.map((d) => d.id);
   const insight = allIds.length ? allIds.filter((id) => established.has(id)).length / allIds.length : 1;
-  const score = Math.round((earned / total) * 100);
+  // Each hint costs 5 points; hints never decide whether the case is solved.
+  const score = Math.max(0, Math.round((earned / total) * 100) - hintsUsed * 5);
   const grades = Object.values(perQuestion);
 
   let result: CaseResult;

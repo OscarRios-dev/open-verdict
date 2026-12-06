@@ -22,3 +22,13 @@ export function parseRedacted(src: string, revealed: ReadonlySet<string>): Segme
 export function redactionKeys(src: string): string[] {
   return [...src.matchAll(MARK)].map((m) => m[1]);
 }
+
+export type Mark = { text: string; key: boolean };
+
+/** Split "**word**" highlights into plain and key-fact segments. */
+export function parseMarked(src: string): Mark[] {
+  return src
+    .split(/(\*\*[^*]+\*\*)/g)
+    .filter(Boolean)
+    .map((t) => (t.startsWith('**') && t.endsWith('**') ? { text: t.slice(2, -2), key: true } : { text: t, key: false }));
+}

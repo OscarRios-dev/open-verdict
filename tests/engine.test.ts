@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { nightDeposit as C } from '../src/cases/handmade/case-000-night-deposit';
-import { availableEvidence, evaluateLink } from '../src/engine/deduction';
+import { evaluateLink, nextLead } from '../src/engine/deduction';
+import { goalStates, openLocations } from '../src/engine/progress';
 import { parseRedacted } from '../src/engine/redaction';
 import { gradeResolution } from '../src/engine/resolution';
 import { solve, validateCase } from '../src/engine/validate';
@@ -66,10 +67,29 @@ describe('evaluateLink', () => {
   });
 });
 
-describe('unlocks', () => {
-  it('hides the final notice until the code deduction fires', () => {
-    expect(availableEvidence(C, new Set()).has('E_NOTICE')).toBe(false);
-    expect(availableEvidence(C, new Set(['R_CODE'])).has('E_NOTICE')).toBe(true);
+describe('places', () => {
+  const ids = (k: string[]) => openLocations(C, new Set(k)).map((l) => l.id);
+  it('starts with three open places', () => {
+    expect(ids([])).toEqual(['L_OFFICE', 'L_LOT', 'L_INTERVIEW']);
+  });
+  it("opens the bar after Leon's story and the desk after the code deduction", () => {
+    expect(ids(['E_LEON_STMT'])).toContain('L_BAR');
+    expect(ids(['E_LEON_STMT'])).not.toContain('L_DESK');
+    expect(ids(['D_CODE'])).toContain('L_DESK');
+  });
+});
+
+describe('hints and goals', () => {
+  it('points at the first pair the player can already connect', () => {
+    const lead = nextLead(C, new Set(['E_SAFELOG', 'E_ROSTER', 'E_TAB']), new Set());
+    expect(lead?.id).toBe('R_CODE');
+  });
+  it('has no lead when nothing in hand connects', () => {
+    expect(nextLead(C, new Set(['E_TAB', 'E_DEBT']), new Set())).toBeNull();
+  });
+  it('marks a goal ready once a full proof set is in hand', () => {
+    expect(goalStates(C, new Set()).Q_WHO).toBe('open');
+    expect(goalStates(C, new Set(['D_CODE', 'C_ALIBI'])).Q_WHO).toBe('ready');
   });
 });
 
@@ -109,6 +129,10 @@ describe('resolution', () => {
   it('is incomplete when the culprit is right but unproven', () => {
     const r = gradeResolution(C, { ...perfect, Q_WHO: { choice: ['P_DANA'], proof: [] } }, all);
     expect(r.result).toBe('incomplete');
+  });
+
+  it('takes 5 points per hint', () => {
+    expect(gradeResolution(C, perfect, all, 2).score).toBe(90);
   });
 
   it('is partial when a secondary answer is missing', () => {

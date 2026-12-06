@@ -1,384 +1,308 @@
 import type { CaseDefinition } from '../../engine/types';
 
-// Case 000 — a short, hand-authored case that proves the core loop.
-// Every evidence id, deduction id and rule here is checked by tests/case-integrity.test.ts.
+// Case 000 — short hand-made case that teaches the loop: search → connect → solve.
+// Checked by tests/engine.test.ts (validateCase must return no errors).
 
 export const nightDeposit: CaseDefinition = {
   id: 'case-000',
-  version: 1,
-  title: 'The Night Deposit',
+  version: 2,
+  title: 'The Empty Safe',
   category: 'Theft',
   difficulty: 1,
   estimatedMinutes: 15,
-  tagline: '$18,400 gone from a locked safe. No forced entry. Three people with access.',
+  hints: 3,
+  tagline: '$18,400 vanished from a locked safe overnight. Nothing was broken.',
   briefing:
-    'Calloway Hardware, Millbrook. On Tuesday at 07:05 the store manager opened up and found the office safe closed but empty. ' +
-    "Monday's takings and the cash float, $18,400 in total, are gone. There is no sign of forced entry, and the alarm panel " +
-    'has been out of service since Saturday. The owner, Gerald Calloway, is abroad. Three people had access to the store ' +
-    'that week. Find out who took the money, how, when and why.',
+    'Someone emptied the safe at Calloway Hardware during the night. $18,400 is gone and nothing was broken. ' +
+    'Only three people could get in. Search the places, collect clues and connect them to find out who did it.',
   findings:
-    'On Monday night, {{D_LEON|the clerk, Leon Abara, locked up at 22:05 and spent the night at the Rusty Anchor}}. ' +
-    "At 23:36 {{D_CAR|the manager's silver Honda}} pulled into the rear lot. " +
-    'At 23:42 the safe was opened {{D_CODE|with the manager’s personal code}}. ' +
-    '{{D_MARTIN|Martin Calloway was crossing the Harlan Bridge at 23:31, too far away to be involved}}. ' +
-    'Dana Pruitt told police {{C_ALIBI|she had been home all night. That was a lie}}. ' +
-    '{{D_MOTIVE|She owed $17,950 in back rent, due that Friday}}. ' +
-    '{{M_RETURN|The manager came back at night, emptied the safe herself and reported a theft in the morning.}}',
+    'On Monday night, {{D_LEON|Leon was at the Rusty Anchor bar until 12:54 AM}}. ' +
+    'At 11:36 PM {{D_CAR|Dana’s silver car}} parked behind the store. ' +
+    'At 11:42 PM the safe was opened {{D_CODE|with Dana’s secret code}}. ' +
+    '{{D_MARTIN|Martin was driving over Harlan Bridge, 35 minutes away}}. ' +
+    'Dana told the police {{C_ALIBI|she was home all night, but that was a lie}}. ' +
+    '{{D_MOTIVE|She had to pay $17,950 by Friday}}. ' +
+    '{{M_RETURN|So Dana came back at night, took the money and pretended it was stolen.}}',
   people: [
     {
       id: 'P_DANA',
       name: 'Dana Pruitt',
       role: 'Store manager',
-      description: '41. Nine years at the store. Opens and closes the office. Holds a personal safe code.',
+      look: { skin: '#c99a7b', hair: '#3b2a20', hairStyle: 'bun', shirt: '#5a6b7d' },
     },
     {
       id: 'P_LEON',
       name: 'Leon Abara',
-      role: 'Night stock clerk',
-      description: '24. Eight months at the store. Closed the store on Monday night. Knows the shared closing code.',
+      role: 'Night clerk',
+      look: { skin: '#7a5238', hair: '#1c1612', hairStyle: 'curly', shirt: '#8a5a44' },
     },
     {
       id: 'P_MARTIN',
       name: 'Martin Calloway',
-      role: "Owner's son, assistant buyer",
-      description: '33. Works irregular hours. Recently asked staff about cash procedures.',
+      role: "The owner's son",
+      look: { skin: '#e0b896', hair: '#a8743f', hairStyle: 'short', shirt: '#4c5a3f' },
+    },
+  ],
+  locations: [
+    {
+      id: 'L_OFFICE',
+      name: 'Store office',
+      scene: 'office',
+      intro: 'The safe is here. Look around.',
+      requires: [],
+      decor: [{ spot: 'clock', text: 'The clock says 7:40 AM. The police just arrived.' }],
+    },
+    {
+      id: 'L_LOT',
+      name: 'Parking lot',
+      scene: 'lot',
+      intro: 'The back of the store, where staff park.',
+      requires: [],
+      decor: [{ spot: 'dumpster', text: 'Just empty cardboard boxes.' }],
+    },
+    {
+      id: 'L_INTERVIEW',
+      name: 'Interview room',
+      scene: 'interview',
+      intro: 'Everyone who could get into the store is here. Tap someone to hear their story.',
+      requires: [],
+    },
+    {
+      id: 'L_BAR',
+      name: 'The Rusty Anchor',
+      scene: 'bar',
+      intro: 'Leon says he was here. Was he?',
+      requires: ['E_LEON_STMT'],
+      lockedHint: 'Someone mentioned this place. Talk to everyone first.',
+      decor: [{ spot: 'jukebox', text: 'It only plays one song. Over and over.' }],
+    },
+    {
+      id: 'L_TOLL',
+      name: 'Harlan Bridge toll',
+      scene: 'toll',
+      intro: 'Every car that crosses the bridge gets photographed.',
+      requires: ['E_MARTIN_STMT'],
+      lockedHint: 'Someone says they drove somewhere that night. Talk to everyone first.',
+    },
+    {
+      id: 'L_DESK',
+      name: "Dana's desk",
+      scene: 'desk',
+      intro: 'The police can search this now.',
+      requires: ['D_CODE'],
+      lockedHint: "You need a good reason to search someone's desk. Find out whose code opened the safe.",
+      decor: [{ spot: 'photo', text: 'A photo of Dana and her dog at the beach.' }],
     },
   ],
   evidence: [
     {
       id: 'E_REPORT',
-      title: 'Police incident report',
-      kind: 'report',
-      summary: '$18,400 missing. No forced entry. Alarm out of service.',
-      source: 'Millbrook PD, Officer R. Dunn, Tue 07:40',
-      initiallyAvailable: true,
+      title: 'Police report',
+      icon: 'report',
+      startsOnBoard: true,
+      fact: '**$18,400** gone. **Nothing broken.**',
       body:
-        'Reporting party: Dana Pruitt (store manager).\n' +
-        'RP states she opened the store at 07:05 and found the office safe closed but empty. Missing: Monday takings and cash float, ' +
-        '$18,400 in total.\n' +
-        'No sign of forced entry at doors, windows or safe. Alarm panel out of service since Sat (repair work order #5521 pending).\n' +
-        'Safe is an electronic keypad model with an access log.',
+        'Tuesday, 7:40 AM.\n\nDana Pruitt opened the store and found the safe **empty**.\n' +
+        'Missing: **$18,400** in cash.\nNo broken doors, windows or locks.\nThe alarm has been broken since Saturday.',
     },
     {
       id: 'E_SAFELOG',
-      title: 'Safe access log',
-      kind: 'record',
-      summary: 'Keypad export, Mon–Tue. Records code slots, not names.',
-      source: 'Exported from the safe keypad by Officer Dunn',
-      initiallyAvailable: true,
+      title: 'Safe log',
+      icon: 'safe',
+      foundAt: { location: 'L_OFFICE', spot: 'safe' },
+      fact: 'Opened at **11:42 PM** with code **slot 02**',
       body:
-        'MON 08:02  OPEN   slot 02\n' +
-        'MON 08:06  CLOSE  slot 02\n' +
-        'MON 21:56  OPEN   slot 03\n' +
-        'MON 22:01  CLOSE  slot 03\n' +
-        'MON 23:42  OPEN   slot 02\n' +
-        'MON 23:47  CLOSE  slot 02\n' +
-        'TUE 07:09  OPEN   slot 02',
+        'The safe saves every time it opens.\n\n' +
+        'Mon 8:02 AM   opened   slot 02\n' +
+        'Mon 9:56 PM   opened   slot 03\n' +
+        'Mon 10:01 PM  closed   slot 03\n' +
+        'Mon **11:42 PM**  opened   **slot 02**\n' +
+        'Mon 11:47 PM  closed   slot 02\n' +
+        'Tue 7:09 AM   opened   slot 02',
     },
     {
       id: 'E_ROSTER',
-      title: 'Safe code roster',
-      kind: 'document',
-      summary: 'Which code slot belongs to whom.',
-      source: 'Office binder, page 3',
-      initiallyAvailable: true,
+      title: 'Safe code list',
+      icon: 'binder',
+      foundAt: { location: 'L_OFFICE', spot: 'binder' },
+      fact: '**Slot 02** is **Dana’s** secret code',
       body:
-        'Slot 01: G. Calloway (owner). Away in Lisbon until the 14th.\n' +
-        'Slot 02: D. Pruitt (manager). Personal code.\n' +
-        'Slot 03: Closing staff (shared). Changed monthly.\n\n' +
-        'Personal codes are NOT to be shared with anyone.',
-    },
-    {
-      id: 'E_DANA_STMT',
-      title: 'Statement: Dana Pruitt',
-      kind: 'statement',
-      summary: '"I was at home the whole night."',
-      source: 'Interview, Tue 08:15',
-      initiallyAvailable: true,
-      body:
-        '"I left at six on Monday, as usual. Leon closed. I was at home the whole night. I live alone, so I suppose no one can ' +
-        "confirm that. I didn't come back until seven the next morning.\n\n" +
-        'Martin has been asking about the cash procedures lately. I thought that was strange."',
-    },
-    {
-      id: 'E_LEON_STMT',
-      title: 'Statement: Leon Abara',
-      kind: 'statement',
-      summary: '"Locked up at 22:05, went to the Rusty Anchor."',
-      source: 'Interview, Tue 09:30',
-      initiallyAvailable: true,
-      body:
-        '"I closed at ten. Counted the drawer, $18,400 with the float, and put it in the safe with the closing code. ' +
-        'Locked up at 22:05 and walked to the Rusty Anchor. I was there until about one.\n\n' +
-        'I don\'t drive. I take the bus."',
-    },
-    {
-      id: 'E_MARTIN_STMT',
-      title: 'Statement: Martin Calloway',
-      kind: 'statement',
-      summary: '"I drove to my sister\'s in Harlan that night."',
-      source: 'Interview, Tue 11:00',
-      initiallyAvailable: true,
-      body:
-        '"I haven\'t been in the store since last Wednesday. On Monday night I drove to my sister\'s in Harlan. I left around ' +
-        'eleven and got there before midnight.\n\n' +
-        'Yes, I owe some money. That doesn\'t make me a thief."',
-    },
-    {
-      id: 'E_TAB',
-      title: 'Bar tab: The Rusty Anchor',
-      kind: 'record',
-      summary: 'Tab #2231, "LEON". Opened 22:21, closed 00:54.',
-      source: 'Provided by the bar manager',
-      initiallyAvailable: true,
-      body:
-        'Tab #2231. Name on tab: LEON.\nOpened 22:21. Closed 00:54. 4 items.\n\n' +
-        'Bartender\'s note: "Regular. Sat at the bar the whole time, watching the game."',
-    },
-    {
-      id: 'E_CCTV',
-      title: 'Rear lot camera, still frame',
-      kind: 'photo',
-      summary: 'Mon 23:36. Silver hatchback, partial plate "…K47".',
-      source: 'Camera 2, rear parking lot',
-      initiallyAvailable: true,
-      body:
-        'MON 23:36: A small silver hatchback enters the rear lot and parks by the staff door. Driver not visible.\n' +
-        'Plate partially legible: "… K 4 7".\n' +
-        'MON 23:51: The same car leaves.',
+        'Slot 01: Gerald Calloway (owner). On holiday.\n' +
+        '**Slot 02: Dana Pruitt (manager). Secret, never share!**\n' +
+        'Slot 03: Closing staff code.',
     },
     {
       id: 'E_PERMITS',
-      title: 'Staff parking permits',
-      kind: 'record',
-      summary: 'Registered staff vehicles and plates.',
-      source: 'HR file',
-      initiallyAvailable: true,
+      title: 'Staff cars',
+      icon: 'car',
+      foundAt: { location: 'L_OFFICE', spot: 'cabinet' },
+      fact: 'Dana: silver car **…K47** · Martin: truck **…219** · Leon: **no car**',
       body:
-        'D. Pruitt: silver Honda Fit, plate 7KDK47\n' +
-        'M. Calloway: black Ford Ranger, plate 4MCR219\n' +
-        'L. Abara: no vehicle registered',
+        'Dana Pruitt: **silver** Honda, plate 7KD**K47**\n' +
+        'Martin Calloway: black truck, plate 4MCR**219**\n' +
+        'Leon Abara: **no car** (takes the bus)',
     },
     {
-      id: 'E_TOLL',
-      title: 'Harlan Bridge toll record',
-      kind: 'record',
-      summary: 'Plate 4MCR219 crossed eastbound, Mon 23:31.',
-      source: 'Regional toll authority, on police request',
-      initiallyAvailable: true,
+      id: 'E_CCTV',
+      title: 'Camera photo',
+      icon: 'camera',
+      foundAt: { location: 'L_LOT', spot: 'camera' },
+      fact: '**11:36 PM**: a **silver** car, plate **…K47**',
       body:
-        'Plate 4MCR219. Harlan Bridge, eastbound lane 2. MON 23:31:08.\n\n' +
-        'Note: the Harlan Bridge is a 35-minute drive from Millbrook.',
+        'Back parking lot camera.\n\n**11:36 PM**: a small **silver** car parks by the staff door.\n' +
+        'Plate: "… **K 4 7**". Driver not visible.\n11:51 PM: the car leaves.',
+    },
+    {
+      id: 'E_DANA_STMT',
+      title: "Dana's story",
+      icon: 'speech',
+      foundAt: { location: 'L_INTERVIEW', spot: 'P_DANA' },
+      fact: '"I was **home all night**."',
+      body: '"I left at six, like always. I was **home all night**. I live alone, so nobody saw me. I came back at seven in the morning."',
+    },
+    {
+      id: 'E_LEON_STMT',
+      title: "Leon's story",
+      icon: 'speech',
+      foundAt: { location: 'L_INTERVIEW', spot: 'P_LEON' },
+      fact: '"I locked up and went to **the Rusty Anchor**."',
+      body: '"I put the money in the safe at ten and locked up. Then I walked to **the Rusty Anchor** and stayed until about one. I don\'t have a car."',
+    },
+    {
+      id: 'E_MARTIN_STMT',
+      title: "Martin's story",
+      icon: 'speech',
+      foundAt: { location: 'L_INTERVIEW', spot: 'P_MARTIN' },
+      fact: '"I drove to **Harlan** that night."',
+      body: '"I haven\'t been in the store all week. On Monday night I drove my truck to my sister\'s house in **Harlan**. Yes, I owe some money. That doesn\'t make me a thief!"',
     },
     {
       id: 'E_DEBT',
-      title: 'Collection letter: Martin Calloway',
-      kind: 'document',
-      summary: 'Silverline Credit: $5,200, 60 days overdue.',
-      source: 'Handed over by Martin Calloway',
-      initiallyAvailable: true,
-      body:
-        'Silverline Credit to Martin Calloway.\n\n' +
-        '"Your balance of $5,200 is now 60 days overdue. Please contact us to arrange payment."',
+      title: "Martin's letter",
+      icon: 'letter',
+      foundAt: { location: 'L_INTERVIEW', spot: 'folder' },
+      fact: 'Martin owes **$5,200**',
+      body: 'Silverline Credit to Martin Calloway:\n\n"You owe us **$5,200**. Please pay soon."',
+    },
+    {
+      id: 'E_TAB',
+      title: 'Bar receipt',
+      icon: 'receipt',
+      foundAt: { location: 'L_BAR', spot: 'counter' },
+      fact: '**Leon** was here **10:21 PM – 12:54 AM**',
+      body: 'The Rusty Anchor. Receipt #2231.\nName: **LEON**\nOpened **10:21 PM**, closed **12:54 AM**.\n\nBartender: "He sat right here all night, watching the game."',
+    },
+    {
+      id: 'E_TOLL',
+      title: 'Bridge photo',
+      icon: 'toll',
+      foundAt: { location: 'L_TOLL', spot: 'screen' },
+      fact: 'Truck **…219** crossed at **11:31 PM**',
+      body: 'Harlan Bridge toll camera.\n\nBlack truck, plate 4MCR**219**, crossed at **11:31 PM**.\n\nHarlan Bridge is **35 minutes** from the store.',
     },
     {
       id: 'E_NOTICE',
-      title: 'Final notice in the manager\'s desk',
-      kind: 'document',
-      summary: 'Northgate Property: arrears of $17,950, due Friday.',
-      source: "Search of the manager's desk, Tue 14:20",
-      initiallyAvailable: false,
-      body:
-        'Northgate Property Management to Dana Pruitt.\n\n' +
-        '"FINAL NOTICE. Rent arrears of $17,950 must be paid in full by Friday 5 p.m., or eviction proceedings will begin."',
+      title: 'Letter in the drawer',
+      icon: 'letter',
+      foundAt: { location: 'L_DESK', spot: 'drawer' },
+      fact: 'Dana must pay **$17,950** by **Friday**',
+      body: 'Northgate Apartments to Dana Pruitt:\n\n"FINAL NOTICE. Pay **$17,950** by **Friday**, or you must move out."',
     },
   ],
   questions: [
     {
       id: 'Q_WHO',
+      short: 'Who?',
       prompt: 'Who took the money?',
       kind: 'single',
       options: [
-        { id: 'P_DANA', label: 'Dana Pruitt' },
-        { id: 'P_LEON', label: 'Leon Abara' },
-        { id: 'P_MARTIN', label: 'Martin Calloway' },
-        { id: 'OUTSIDER', label: 'An outside intruder' },
+        { id: 'P_DANA', label: 'Dana Pruitt', person: 'P_DANA' },
+        { id: 'P_LEON', label: 'Leon Abara', person: 'P_LEON' },
+        { id: 'P_MARTIN', label: 'Martin Calloway', person: 'P_MARTIN' },
       ],
     },
     {
       id: 'Q_HOW',
+      short: 'How?',
       prompt: 'How was the safe opened?',
       kind: 'single',
       options: [
-        { id: 'FORCED', label: 'It was forced' },
-        { id: 'SLOT03', label: 'With the shared closing code (slot 03)' },
-        { id: 'SLOT02', label: "With the manager's personal code (slot 02)" },
+        { id: 'FORCED', label: 'It was broken open' },
+        { id: 'SLOT03', label: 'With the closing code (slot 03)' },
+        { id: 'SLOT02', label: "With Dana's secret code (slot 02)" },
         { id: 'SLOT01', label: "With the owner's code (slot 01)" },
       ],
     },
     {
       id: 'Q_WHEN',
+      short: 'When?',
       prompt: 'When was the money taken?',
       kind: 'single',
       options: [
-        { id: 'T2200', label: 'Around 22:00, at closing' },
-        { id: 'T2340', label: 'Around 23:40' },
-        { id: 'T0100', label: 'Around 01:00' },
-        { id: 'T0700', label: 'Shortly before 07:00' },
+        { id: 'T2200', label: 'Around 10 PM' },
+        { id: 'T2340', label: 'Around 11:40 PM' },
+        { id: 'T0100', label: 'Around 1 AM' },
+        { id: 'T0700', label: 'Just before 7 AM' },
       ],
     },
     {
       id: 'Q_WHY',
-      prompt: 'Why was it taken?',
+      short: 'Why?',
+      prompt: 'Why did they do it?',
       kind: 'single',
       options: [
-        { id: 'GAMBLING', label: 'To pay off a credit debt' },
-        { id: 'RENT', label: 'To pay overdue rent before an eviction' },
-        { id: 'FRAME', label: "To frame the owner's son" },
-        { id: 'INSURANCE', label: 'For an insurance claim' },
+        { id: 'GAMBLING', label: 'To pay a $5,200 debt' },
+        { id: 'RENT', label: 'To pay the rent before Friday' },
+        { id: 'FRAME', label: 'To get someone else in trouble' },
+        { id: 'INSURANCE', label: 'To trick the insurance' },
       ],
     },
     {
       id: 'Q_CLEARED',
-      prompt: 'Who can be ruled out? (select all that apply)',
+      short: 'Innocent?',
+      prompt: 'Who is innocent? (pick all)',
       kind: 'multi',
       options: [
-        { id: 'P_DANA', label: 'Dana Pruitt' },
-        { id: 'P_LEON', label: 'Leon Abara' },
-        { id: 'P_MARTIN', label: 'Martin Calloway' },
+        { id: 'P_DANA', label: 'Dana Pruitt', person: 'P_DANA' },
+        { id: 'P_LEON', label: 'Leon Abara', person: 'P_LEON' },
+        { id: 'P_MARTIN', label: 'Martin Calloway', person: 'P_MARTIN' },
       ],
     },
   ],
   truth: {
     deductions: [
-      {
-        id: 'D_CODE',
-        tier: 'deduction',
-        title: "Dana's code opened the safe at 23:42",
-        text: 'The 23:42 opening used slot 02, the manager’s personal code. Whoever opened the safe that night used Dana Pruitt’s code.',
-      },
-      {
-        id: 'D_CAR',
-        tier: 'deduction',
-        title: "Dana's car was behind the store at 23:36",
-        text: 'The partial plate "…K47" and the silver hatchback match Dana Pruitt’s Honda Fit (7KDK47).',
-      },
-      {
-        id: 'C_ALIBI',
-        tier: 'contradiction',
-        title: 'Dana was not home all night',
-        text: 'Dana says she never left home, but her car was at the store from 23:36 to 23:51.',
-      },
-      {
-        id: 'D_LEON',
-        tier: 'deduction',
-        title: 'Leon was at the bar from 22:21 to 00:54',
-        text: 'The tab and the bartender confirm Leon’s account. He was at the Rusty Anchor during the 23:42 opening.',
-      },
-      {
-        id: 'D_MARTIN',
-        tier: 'deduction',
-        title: "Martin's truck was 35 minutes away at 23:31",
-        text: 'Plate 4MCR219 is Martin’s Ford Ranger. It crossed the Harlan Bridge at 23:31, so he could not reach the safe by 23:42.',
-      },
-      {
-        id: 'D_MARTIN_DEBT',
-        tier: 'deduction',
-        title: 'Martin is under financial pressure',
-        text: 'Martin owes $5,200 and admits it. That gives him a reason, but a reason is not proof.',
-      },
-      {
-        id: 'D_MOTIVE',
-        tier: 'deduction',
-        title: 'Dana needed almost exactly the stolen amount',
-        text: 'Dana owed $17,950 by Friday. The safe held $18,400.',
-      },
-      {
-        id: 'M_RETURN',
-        tier: 'master',
-        title: 'The manager came back and opened the safe herself',
-        text: 'Her code opened the safe while her car stood at the staff door, and she lied about where she was.',
-      },
+      { id: 'D_CODE', tier: 'deduction', title: "Dana's code opened the safe", text: 'The safe opened at 11:42 PM with slot 02. Slot 02 is Dana’s secret code.' },
+      { id: 'D_CAR', tier: 'deduction', title: "Dana's car was at the store", text: 'The silver car with plate …K47 is Dana’s. It was behind the store at 11:36 PM.' },
+      { id: 'C_ALIBI', tier: 'contradiction', title: 'Dana lied!', text: 'She said she was home all night, but her car was at the store at 11:36 PM.' },
+      { id: 'D_LEON', tier: 'deduction', title: 'Leon was at the bar', text: 'From 10:21 PM to 12:54 AM. He was not at the safe at 11:42 PM.' },
+      { id: 'D_MARTIN', tier: 'deduction', title: 'Martin was far away', text: 'His truck crossed Harlan Bridge at 11:31 PM, 35 minutes from the store.' },
+      { id: 'D_MARTIN_DEBT', tier: 'deduction', title: 'Martin needs money', text: 'He owes $5,200. That is a reason, but it is not proof.' },
+      { id: 'D_MOTIVE', tier: 'deduction', title: 'Dana needed the money', text: 'She had to pay $17,950 by Friday. Almost exactly what was taken.' },
+      { id: 'M_RETURN', tier: 'master', title: 'Dana came back and opened the safe', text: 'Her code, her car, and her lie all point to the same person.' },
     ],
     rules: [
-      {
-        id: 'R_CODE',
-        inputs: ['E_SAFELOG', 'E_ROSTER'],
-        produces: 'D_CODE',
-        feedback: 'Slot 02 belongs to the manager. Her personal code opened the safe at 23:42.',
-        unlocks: ['E_NOTICE'],
-      },
-      {
-        id: 'R_CAR',
-        inputs: ['E_CCTV', 'E_PERMITS'],
-        produces: 'D_CAR',
-        feedback: 'Only one staff plate ends in K47.',
-      },
-      {
-        id: 'R_ALIBI',
-        inputs: ['D_CAR', 'E_DANA_STMT'],
-        produces: 'C_ALIBI',
-        feedback: 'Her statement and her car cannot both be true.',
-      },
-      {
-        id: 'R_LEON',
-        inputs: ['E_LEON_STMT', 'E_TAB'],
-        produces: 'D_LEON',
-        feedback: "The bar's records back up Leon's account.",
-      },
-      {
-        id: 'R_MARTIN',
-        inputs: ['E_TOLL', 'E_PERMITS'],
-        produces: 'D_MARTIN',
-        feedback: "The toll plate is Martin's truck.",
-      },
-      {
-        id: 'R_MARTIN_DEBT',
-        inputs: ['E_DEBT', 'E_MARTIN_STMT'],
-        produces: 'D_MARTIN_DEBT',
-        feedback: 'He owes money, and he says so himself.',
-      },
-      {
-        id: 'R_MOTIVE',
-        inputs: ['E_NOTICE', 'E_REPORT'],
-        produces: 'D_MOTIVE',
-        feedback: 'The amounts are almost the same.',
-      },
-      {
-        id: 'R_RETURN',
-        inputs: ['D_CODE', 'C_ALIBI'],
-        produces: 'M_RETURN',
-        feedback: 'Two facts, one explanation.',
-      },
+      { id: 'R_CODE', inputs: ['E_SAFELOG', 'E_ROSTER'], produces: 'D_CODE', feedback: 'Slot 02 is Dana’s code! Now you can search her desk.' },
+      { id: 'R_CAR', inputs: ['E_CCTV', 'E_PERMITS'], produces: 'D_CAR', feedback: 'Only one staff car ends in K47.' },
+      { id: 'R_ALIBI', inputs: ['D_CAR', 'E_DANA_STMT'], produces: 'C_ALIBI', feedback: 'Her story and her car can’t both be true.' },
+      { id: 'R_LEON', inputs: ['E_LEON_STMT', 'E_TAB'], produces: 'D_LEON', feedback: 'The receipt proves Leon’s story.' },
+      { id: 'R_MARTIN', inputs: ['E_TOLL', 'E_PERMITS'], produces: 'D_MARTIN', feedback: 'Truck …219 is Martin’s.' },
+      { id: 'R_MARTIN_DEBT', inputs: ['E_DEBT', 'E_MARTIN_STMT'], produces: 'D_MARTIN_DEBT', feedback: 'He owes money. But owing money isn’t proof.' },
+      { id: 'R_MOTIVE', inputs: ['E_NOTICE', 'E_REPORT'], produces: 'D_MOTIVE', feedback: '$17,950 and $18,400. Almost the same!' },
+      { id: 'R_RETURN', inputs: ['D_CODE', 'C_ALIBI'], produces: 'M_RETURN', feedback: 'Her code opened the safe, and she lied about where she was.' },
       {
         id: 'R_RETURN_ALT',
         inputs: ['D_CODE', 'D_CAR', 'E_DANA_STMT'],
         produces: 'M_RETURN',
         feedback: 'Her code, her car, and her own words.',
-        partialHint: 'You are close. Her code, her car and what she told police belong together.',
+        partialHint: 'Close! Her code, her car and her story belong together.',
       },
     ],
     hints: [
-      {
-        inputs: ['E_SAFELOG', 'E_DANA_STMT'],
-        text: 'The log records code slots, not names. Who holds slot 02?',
-      },
-      {
-        inputs: ['E_CCTV', 'E_DANA_STMT'],
-        text: 'Only part of the plate is visible. Whose vehicle ends in K47?',
-      },
-      {
-        inputs: ['E_TOLL', 'E_MARTIN_STMT'],
-        text: 'The toll record lists only a plate. Whose vehicle is 4MCR219?',
-      },
-      {
-        inputs: ['E_SAFELOG', 'E_LEON_STMT'],
-        text: 'Slot 03 opened at 21:56 and closed at 22:01, which matches Leon’s account of closing. Something else happened later.',
-      },
-      {
-        inputs: ['E_SAFELOG', 'E_CCTV'],
-        text: 'Both happened just before midnight. Who do they point to?',
-      },
+      { inputs: ['E_SAFELOG', 'E_DANA_STMT'], text: 'Close! The log shows a code number, not a name. Who owns slot 02?' },
+      { inputs: ['E_CCTV', 'E_DANA_STMT'], text: 'Close! Whose car ends in K47?' },
+      { inputs: ['E_TOLL', 'E_MARTIN_STMT'], text: 'Close! Whose truck ends in 219?' },
+      { inputs: ['E_SAFELOG', 'E_LEON_STMT'], text: 'Slot 03 at 10 PM matches Leon locking up. Something happened later…' },
+      { inputs: ['E_SAFELOG', 'E_CCTV'], text: 'Both happened just before midnight. Who do they point to?' },
     ],
     answers: [
       { questionId: 'Q_WHO', correct: ['P_DANA'], proofs: [['M_RETURN'], ['D_CODE', 'C_ALIBI']], weight: 3, critical: true },
@@ -388,9 +312,8 @@ export const nightDeposit: CaseDefinition = {
       { questionId: 'Q_CLEARED', correct: ['P_LEON', 'P_MARTIN'], proofs: [['D_LEON', 'D_MARTIN']], weight: 2 },
     ],
     solution:
-      'Dana Pruitt was three months behind on her rent and facing eviction on Friday. On Monday night she drove back to the ' +
-      'store, parked at the staff door at 23:36 and opened the safe with her own code at 23:42. The broken alarm meant no ' +
-      'one would know, and she hoped the closing code and Martin’s known debts would draw suspicion away from her. In the ' +
-      'morning she "found" the empty safe and called the police.',
+      'Dana owed $17,950 in rent and had to pay by Friday. On Monday night she drove back to the store, parked by the staff ' +
+      'door at 11:36 PM and opened the safe with her own secret code at 11:42 PM. The alarm was broken, so she thought no one ' +
+      'would know. In the morning she "found" the empty safe and called the police, hoping everyone would blame Leon or Martin.',
   },
 };

@@ -1,27 +1,65 @@
 // Core data model. CASE DEFINITION (shared, read-only) is kept strictly apart
 // from PLAYER SESSION state (see store/). Nothing in here depends on React.
+//
+// Text conventions:
+//   **word**          highlighted key fact (shown in colour on cards and documents)
+//   {{key|text}}      redacted span in the story, lifted when deduction `key` is established
 
-export type EvidenceKind = 'document' | 'statement' | 'photo' | 'record' | 'object' | 'report';
+export type IconName =
+  | 'report'
+  | 'safe'
+  | 'binder'
+  | 'car'
+  | 'camera'
+  | 'speech'
+  | 'letter'
+  | 'receipt'
+  | 'toll'
+  | 'clue'
+  | 'lie'
+  | 'star';
 
 export interface Evidence {
   id: string;
   title: string;
-  kind: EvidenceKind;
-  /** One line shown on the board card. */
-  summary: string;
-  /** Full text shown in the inspector. */
+  icon: IconName;
+  /** One short line shown on the card. Use **word** for the key fact. */
+  fact: string;
+  /** Full document text, shown when the player reads the card. */
   body: string;
-  /** Where/how it was obtained, e.g. "Police report, Tue 07:40". */
-  source?: string;
-  /** Available from the start, or only after a deduction unlocks it. */
-  initiallyAvailable: boolean;
+  /** Where it is found. Omit for evidence handed over at the start (startsOnBoard). */
+  foundAt?: { location: string; spot: string };
+  startsOnBoard?: boolean;
+}
+
+export interface Look {
+  skin: string;
+  hair: string;
+  hairStyle: 'short' | 'long' | 'bun' | 'curly' | 'bald';
+  shirt: string;
 }
 
 export interface Person {
   id: string;
   name: string;
   role: string;
-  description: string;
+  look: Look;
+}
+
+export type SceneKind = 'office' | 'lot' | 'interview' | 'bar' | 'toll' | 'desk';
+
+export interface Location {
+  id: string;
+  name: string;
+  scene: SceneKind;
+  /** One line shown when entering. */
+  intro: string;
+  /** Ids (found evidence or established deductions) needed before this place opens. */
+  requires: string[];
+  /** Why it is locked, in the player's words. */
+  lockedHint?: string;
+  /** Clickable things that are not clues: short flavour lines. Keep these few. */
+  decor?: { spot: string; text: string }[];
 }
 
 export type DeductionTier = 'deduction' | 'contradiction' | 'master';
@@ -34,7 +72,7 @@ export interface DeductionDef {
 }
 
 /**
- * A rule says: linking exactly these inputs establishes `produces`.
+ * Linking exactly these inputs establishes `produces`.
  * Inputs may be evidence, people or other deductions (chains).
  * Several rules may produce the same deduction (alternative paths).
  */
@@ -46,11 +84,9 @@ export interface Rule {
   feedback: string;
   /** Shown when the player links only part of the inputs. */
   partialHint?: string;
-  /** Evidence ids made available when this rule first fires. */
-  unlocks?: string[];
 }
 
-/** An explicit "you are on to something" pair that is not a rule by itself. */
+/** A near-miss pair: "you're close" plus a nudge. Never the answer. */
 export interface Hint {
   inputs: string[];
   text: string;
@@ -59,12 +95,15 @@ export interface Hint {
 export interface QuestionOption {
   id: string;
   label: string;
+  /** Person id to show a portrait on the option. */
+  person?: string;
 }
 
 export interface Question {
   id: string;
   prompt: string;
-  /** single: pick one option; multi: pick every option that applies. */
+  /** Short label for the goals list, e.g. "Who?". */
+  short: string;
   kind: 'single' | 'multi';
   options: QuestionOption[];
 }
@@ -74,9 +113,8 @@ export interface Answer {
   correct: string[];
   /** The player's attached proof must fully contain at least one of these sets. */
   proofs: string[][];
-  /** Relative importance in the final score. */
   weight: number;
-  /** Question that decides whether the case is solved at all (e.g. the culprit). */
+  /** Decides whether the case is solved at all (e.g. the culprit). */
   critical?: boolean;
 }
 
@@ -86,7 +124,6 @@ export interface CaseTruth {
   rules: Rule[];
   hints: Hint[];
   answers: Answer[];
-  /** Full account of what really happened, revealed after resolution. */
   solution: string;
 }
 
@@ -97,19 +134,17 @@ export interface CaseDefinition {
   category: string;
   difficulty: 1 | 2 | 3 | 4 | 5;
   estimatedMinutes: number;
-  /** Short line for case selection. */
   tagline: string;
-  /** Opening dossier text (Background). */
+  /** 2–3 short sentences. */
   briefing: string;
-  /**
-   * The redacted reconstruction of events ("the file"). Hidden spans are
-   * written as {{deductionId|text}} and stay blacked out until the player
-   * establishes that deduction. Revealing it all = understanding the case.
-   */
+  /** The redacted story. Every bar lifted is a step toward the truth. */
   findings: string;
   people: Person[];
+  locations: Location[];
   evidence: Evidence[];
   questions: Question[];
+  /** Free hints per case. */
+  hints: number;
   truth: CaseTruth;
 }
 
