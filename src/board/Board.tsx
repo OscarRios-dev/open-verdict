@@ -1,8 +1,10 @@
 import { Background, BackgroundVariant, Controls, NodeChangeset, ReactFlow, useReactFlow, type XYPosition } from '@xyflow/react';
 import { useEffect, useRef } from 'react';
 import { useGame, type BoardEdge, type BoardNode } from '../store/session';
-import { edgeTypes } from './LinkEdge';
-import { nodeTypes } from './nodes';
+import { LinkEdge } from './LinkEdge';
+import { EvidenceNode, DeductionNode } from './nodes';
+const edgeTypes = { link: LinkEdge };
+const nodeTypes = { evidence: EvidenceNode, deduction: DeductionNode };
 
 // Room for the notification on top and the help pill at the bottom.
 const FIT_PADDING = { top: '100px', bottom: '80px', x: '40px' } as const;

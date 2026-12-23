@@ -6,20 +6,21 @@ import { parseRedacted } from '../engine/redaction';
  * the black bar slides away: the signature motion of Open Verdict.
  */
 export function Redacted({ text, revealed, animate = false }: { text: string; revealed: boolean; animate?: boolean }) {
+  return <RedactedSpan key={revealed ? 'revealed' : 'hidden'} text={text} revealed={revealed} animate={animate} />;
+}
+
+function RedactedSpan({ text, revealed, animate }: { text: string; revealed: boolean; animate: boolean }) {
   const [shown, setShown] = useState(revealed && !animate);
   useEffect(() => {
-    if (!revealed) {
-      setShown(false);
-      return;
-    }
+    if (!revealed) return;
     const t = setTimeout(() => setShown(true), animate ? 250 : 0);
     return () => clearTimeout(t);
   }, [revealed, animate]);
   // While hidden, the DOM holds a same-length filler, never the real words.
   const content = revealed ? text : text.replace(/\S/g, 'x');
   return (
-    <span className={`redact${shown ? ' is-revealed' : ''}`} aria-label={shown ? undefined : 'Redacted'}>
-      <span className="redact-text" aria-hidden={!shown}>
+    <span className={`redact${revealed && shown ? ' is-revealed' : ''}`} aria-label={revealed && shown ? undefined : 'Redacted'}>
+      <span className="redact-text" aria-hidden={!revealed || !shown}>
         {content}
       </span>
     </span>

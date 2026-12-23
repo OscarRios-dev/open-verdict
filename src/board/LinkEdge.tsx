@@ -24,4 +24,3 @@ export function LinkEdge(p: EdgeProps<BoardEdge>) {
   );
 }
 
-export const edgeTypes = { link: LinkEdge };

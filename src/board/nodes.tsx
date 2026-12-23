@@ -91,4 +91,3 @@ export function DeductionNode({ id, data }: NodeProps<BoardNode>) {
   );
 }
 
-export const nodeTypes = { evidence: EvidenceNode, deduction: DeductionNode };

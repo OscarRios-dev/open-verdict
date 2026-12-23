@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { goalStates } from '../engine/progress';
 import { redactionKeys } from '../engine/redaction';
 import { inHand, markRevealsSeen, useGame } from '../store/session';
@@ -13,12 +13,11 @@ export function Mission({ onSolve }: { onSolve: (questionId?: string) => void })
   const goals = useMemo(() => goalStates(def, inHand(def, session)), [def, session]);
   const keys = useMemo(() => redactionKeys(def.findings), [def.findings]);
   const fresh = keys.filter((k) => established.has(k) && !session.revealedSeen.includes(k));
-  const [animating, setAnimating] = useState<Set<string>>(new Set());
+  const animating = new Set(fresh);
 
   // Play each lift once, then remember it.
   useEffect(() => {
     if (!fresh.length) return;
-    setAnimating(new Set(fresh));
     const t = setTimeout(() => markRevealsSeen(fresh), 1500);
     return () => clearTimeout(t);
   }, [fresh.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps

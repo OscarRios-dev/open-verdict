@@ -21,7 +21,7 @@ export const H = 560;
 
 const INK = '#1b1a1d';
 
-function Brick() {
+function drawBrick() {
   const rows = [];
   for (let y = 0; y < 330; y += 28) {
     rows.push(<line key={`h${y}`} x1="0" y1={y} x2={W} y2={y} stroke="#3b2925" strokeWidth="2" />);
@@ -106,7 +106,7 @@ const lot: SceneArt = {
   draw: () => (
     <g>
       <rect width={W} height={330} fill="#4a3430" />
-      <Brick />
+      {drawBrick()}
       <rect y={330} width={W} height={230} fill="#2b2b2e" />
       {[80, 280, 480, 680, 880].map((x) => (
         <line key={x} x1={x} y1="380" x2={x - 60} y2="560" stroke="#d4d4d8" strokeWidth="6" opacity=".55" />

@@ -16,14 +16,15 @@ const ICON: Record<FeedbackKind, Parameters<typeof Icon>[0]['name']> = {
 
 export function Toast() {
   const f = useGame((s) => s.feedback);
-  const [visible, setVisible] = useState(false);
+  return f ? <ToastMessage key={f.id} feedback={f} /> : null;
+}
+
+function ToastMessage({ feedback: f }: { feedback: NonNullable<ReturnType<typeof useGame.getState>['feedback']> }) {
+  const [visible, setVisible] = useState(true);
   useEffect(() => {
-    if (!f) return;
-    setVisible(true);
     const t = setTimeout(() => setVisible(false), f.extra ? 6500 : 4500);
     return () => clearTimeout(t);
   }, [f]);
-  if (!f) return null;
   return (
     <div key={f.id} className={`toast toast-${f.kind}${visible ? ' is-visible' : ''}`} role="status" >
       <span className="toast-icon">
